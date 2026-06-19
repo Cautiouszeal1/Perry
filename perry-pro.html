@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perry – Ecosystem Video Creator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            color: #f0f4f8;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            border-bottom: 1px solid #2d3561;
+            padding: 1rem 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .header .subtitle {
+            font-size: 0.85rem;
+            color: #8b95b3;
+            margin-top: 0.25rem;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 380px;
+            gap: 1rem;
+            padding: 1rem;
+            height: calc(100vh - 70px);
+        }
+
+        /* Preview */
+        .preview {
+            background: #0f1428;
+            border: 1px solid #2d3561;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-label {
+            background: #1a1f3a;
+            padding: 0.75rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8b95b3;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            border-bottom: 1px solid #2d3561;
+        }
+
+        .preview-canvas {
+            flex: 1;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* Controls */
+        .controls {
+            background: #0f1428;
+            border: 1px solid #2d3561;
+            border-radius: 8px;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .controls-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8b95b3;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #2d3561;
+        }
+
+        .template-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+
+        .template-btn {
+            padding: 0.5rem;
+            background: #1a1f3a;
+            border: 1px solid #2d3561;
+            border-radius: 6px;
+            color: #8b95b3;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .template-btn:hover {
+            border-color: #6366f1;
+            color: #e0e7ff;
+        }
+
+        .template-btn.active {
+            background: #6366f1;
+            border-color: #6366f1;
+            color: #fff;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, textarea, select {
+            background: #1a1f3a;
+            border: 1px solid #2d3561;
+            padding: 0.65rem 0.85rem;
+            border-radius: 6px;
+            color: #f0f4f8;
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all 150ms ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+            accent-color: #6366f1;
+            cursor: pointer;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .color-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .color-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
+        }
+
+        .divider {
+            height: 1px;
+            background: #2d3561;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: #0f1428;
+            border: 1px solid #2d3561;
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8b95b3;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #2d3561;
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border: none;
+            color: #fff;
+            padding: 0.85rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 150ms ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .export-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(99, 102, 241, 0.3);
+        }
+
+        .export-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+        }
+
+        .stat {
+            background: #1a1f3a;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid #2d3561;
+        }
+
+        .stat-label {
+            color: #8b95b3;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            color: #e0e7ff;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status {
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            display: none;
+            border: 1px solid;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.info {
+            background: #1e3a8a;
+            border-color: #3b82f6;
+            color: #93c5fd;
+        }
+
+        .status.success {
+            background: #1b4332;
+            border-color: #22c55e;
+            color: #86efac;
+        }
+
+        .status.error {
+            background: #7f1d1d;
+            border-color: #ef4444;
+            color: #fca5a5;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f1428;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2d3561;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4680;
+        }
+
+        @media (max-width: 1400px) {
+            .main {
+                grid-template-columns: 1fr 1fr;
+            }
+            .controls {
+                grid-column: 1 / -1;
+                max-height: 300px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>perry</h1>
+        <div class="subtitle">Professional video creator for Web3 communities</div>
+    </div>
+
+    <div class="main">
+        <!-- Preview -->
+        <div class="preview">
+            <div class="preview-label">Preview</div>
+            <div class="preview-canvas">
+                <canvas id="canvas" width="1920" height="1080"></canvas>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="controls-label">Template</div>
+            <div class="template-selector">
+                <button class="template-btn active" data-template="hero">Hero</button>
+                <button class="template-btn" data-template="feature">Feature</button>
+                <button class="template-btn" data-template="stats">Stats</button>
+                <button class="template-btn" data-template="announcement">Announcement</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Hero Template Controls -->
+            <div id="heroControls" class="template-controls">
+                <div class="control-group">
+                    <label class="control-label">Main Title</label>
+                    <input type="text" id="heroTitle" value="Launch Your Vision" placeholder="Main title">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Subtitle</label>
+                    <input type="text" id="heroSubtitle" value="Build amazing things with perry" placeholder="Subtitle">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">CTA Button</label>
+                    <input type="text" id="heroCTA" value="Get Started" placeholder="Button text">
+                </div>
+            </div>
+
+            <!-- Feature Template Controls -->
+            <div id="featureControls" class="template-controls" style="display: none;">
+                <div class="control-group">
+                    <label class="control-label">Feature Name</label>
+                    <input type="text" id="featureName" value="Smart Rendering" placeholder="Feature name">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Description</label>
+                    <textarea id="featureDesc" placeholder="Describe the feature">Create videos 10x faster with AI-powered templates</textarea>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Benefit 1</label>
+                    <input type="text" id="featureBenefit1" value="Faster than ever" placeholder="Benefit">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Benefit 2</label>
+                    <input type="text" id="featureBenefit2" value="Professional quality" placeholder="Benefit">
+                </div>
+            </div>
+
+            <!-- Stats Template Controls -->
+            <div id="statsControls" class="template-controls" style="display: none;">
+                <div class="control-group">
+                    <label class="control-label">Stat 1 Number</label>
+                    <input type="text" id="stat1Num" value="50K+" placeholder="Number">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Stat 1 Label</label>
+                    <input type="text" id="stat1Label" value="Videos Created" placeholder="Label">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Stat 2 Number</label>
+                    <input type="text" id="stat2Num" value="100M+" placeholder="Number">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Stat 2 Label</label>
+                    <input type="text" id="stat2Label" value="Views" placeholder="Label">
+                </div>
+            </div>
+
+            <!-- Announcement Template Controls -->
+            <div id="announcementControls" class="template-controls" style="display: none;">
+                <div class="control-group">
+                    <label class="control-label">Announcement Tag</label>
+                    <input type="text" id="announcementTag" value="NEW" placeholder="Tag (e.g., NEW, LIVE)">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Main Message</label>
+                    <input type="text" id="announcementTitle" value="Perry is Live" placeholder="Main message">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Description</label>
+                    <textarea id="announcementDesc" placeholder="Full announcement text">Join the community and start creating professional videos today</textarea>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-group">
+                <label class="control-label">Duration (seconds)</label>
+                <input type="range" id="duration" min="5" max="60" value="15" step="1">
+                <div style="text-align: right; font-size: 0.875rem; color: #8b95b3; margin-top: 0.25rem;">
+                    <span id="durationValue">15</span>s
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Brand Color</label>
+                <div class="color-grid">
+                    <button class="color-btn active" style="background: #6366f1;" data-color="#6366f1"></button>
+                    <button class="color-btn" style="background: #06b6d4;" data-color="#06b6d4"></button>
+                    <button class="color-btn" style="background: #10b981;" data-color="#10b981"></button>
+                    <button class="color-btn" style="background: #f59e0b;" data-color="#f59e0b"></button>
+                    <button class="color-btn" style="background: #ef4444;" data-color="#ef4444"></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-title">Export</div>
+
+            <div id="status" class="status"></div>
+
+            <button class="export-btn" id="exportBtn">Export Video</button>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">Format</div>
+                    <div class="stat-value">MP4</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Resolution</div>
+                    <div class="stat-value">1920×1080</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Duration</div>
+                    <div class="stat-value"><span id="sidebarDuration">15</span>s</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">File Size</div>
+                    <div class="stat-value">~50MB</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const state = {
+            template: 'hero',
+            duration: 15,
+            brandColor: '#6366f1',
+            heroTitle: 'Launch Your Vision',
+            heroSubtitle: 'Build amazing things with perry',
+            heroCTA: 'Get Started',
+            featureName: 'Smart Rendering',
+            featureDesc: 'Create videos 10x faster with AI-powered templates',
+            featureBenefit1: 'Faster than ever',
+            featureBenefit2: 'Professional quality',
+            stat1Num: '50K+',
+            stat1Label: 'Videos Created',
+            stat2Num: '100M+',
+            stat2Label: 'Views',
+            announcementTag: 'NEW',
+            announcementTitle: 'Perry is Live',
+            announcementDesc: 'Join the community and start creating professional videos today',
+            currentFrame: 0,
+            fps: 30
+        };
+
+        // Template selection
+        document.querySelectorAll('.template-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                state.template = e.target.dataset.template;
+
+                document.querySelectorAll('.template-controls').forEach(c => c.style.display = 'none');
+                const controlsId = state.template + 'Controls';
+                const controls = document.getElementById(controlsId);
+                if (controls) controls.style.display = 'flex';
+
+                draw();
+            });
+        });
+
+        // Input listeners
+        ['heroTitle', 'heroSubtitle', 'heroCTA', 'featureName', 'featureDesc', 'featureBenefit1', 'featureBenefit2', 
+         'stat1Num', 'stat1Label', 'stat2Num', 'stat2Label', 'announcementTag', 'announcementTitle', 'announcementDesc'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', (e) => {
+                    state[id] = e.target.value;
+                    draw();
+                });
+            }
+        });
+
+        // Duration slider
+        document.getElementById('duration').addEventListener('input', (e) => {
+            state.duration = Number(e.target.value);
+            document.getElementById('durationValue').textContent = state.duration;
+            document.getElementById('sidebarDuration').textContent = state.duration;
+            draw();
+        });
+
+        // Brand color
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                state.brandColor = e.target.dataset.color;
+                draw();
+            });
+        });
+
+        // Drawing utilities
+        function interpolate(frame, fromFrame, toFrame, fromValue, toValue) {
+            if (frame <= fromFrame) return fromValue;
+            if (frame >= toFrame) return toValue;
+            const progress = (frame - fromFrame) / (toFrame - fromFrame);
+            return fromValue + (toValue - fromValue) * progress;
+        }
+
+        function drawGradientBg(fromColor, toColor) {
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, fromColor);
+            gradient.addColorStop(1, toColor);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawText(text, x, y, size, weight, color, align = 'left') {
+            ctx.font = `${weight} ${size}px system-ui, -apple-system, sans-serif`;
+            ctx.fillStyle = color;
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x, y);
+        }
+
+        // Draw functions per template
+        function drawHeroTemplate(frame) {
+            drawGradientBg('#0a0e27', '#1a1f3a');
+
+            const durationFrames = state.duration * state.fps;
+            const exitOpacity = interpolate(frame, durationFrames - 30, durationFrames, 1, 0);
+
+            // Animated accent line
+            const accentWidth = interpolate(frame, 0, 40, 0, 400);
+            ctx.fillStyle = state.brandColor;
+            ctx.fillRect(960 - accentWidth / 2, 300, accentWidth, 6);
+
+            // Main title
+            const titleY = interpolate(frame, 0, 30, 650, 400);
+            ctx.globalAlpha = interpolate(frame, 0, 20, 0, 1) * exitOpacity;
+            drawText(state.heroTitle, 960, titleY, 140, 'bold', '#ffffff', 'center');
+
+            // Subtitle
+            ctx.globalAlpha = interpolate(frame, 15, 40, 0, 0.8) * exitOpacity;
+            drawText(state.heroSubtitle, 960, 650, 44, '400', '#cbd5e1', 'center');
+
+            // CTA Button
+            ctx.globalAlpha = interpolate(frame, 30, 50, 0, 1) * exitOpacity;
+            ctx.strokeStyle = state.brandColor;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(760, 800, 400, 80);
+            drawText(state.heroCTA, 960, 840, 36, 'bold', state.brandColor, 'center');
+
+            ctx.globalAlpha = 1;
+        }
+
+        function drawFeatureTemplate(frame) {
+            drawGradientBg('#0a0e27', '#1a1f3a');
+
+            const durationFrames = state.duration * state.fps;
+            const exitOpacity = interpolate(frame, durationFrames - 30, durationFrames, 1, 0);
+
+            // Left accent
+            ctx.fillStyle = state.brandColor;
+            ctx.fillRect(100, interpolate(frame, 0, 30, -200, 300), 8, 400);
+
+            // Title
+            ctx.globalAlpha = interpolate(frame, 0, 25, 0, 1) * exitOpacity;
+            drawText(state.featureName, 400, 300, 100, 'bold', '#ffffff');
+
+            // Description
+            ctx.globalAlpha = interpolate(frame, 10, 35, 0, 0.9) * exitOpacity;
+            ctx.font = '36px system-ui';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.textAlign = 'left';
+            const desc = state.featureDesc;
+            ctx.fillText(desc.substring(0, 40), 400, 500);
+            if (desc.length > 40) ctx.fillText(desc.substring(40), 400, 560);
+
+            // Benefits
+            ctx.globalAlpha = interpolate(frame, 20, 45, 0, 0.8) * exitOpacity;
+            ctx.fillStyle = state.brandColor;
+            ctx.fillRect(400, 700, 12, 12);
+            drawText(state.featureBenefit1, 450, 706, 28, '500', '#e0e7ff', 'left');
+
+            ctx.fillRect(400, 800, 12, 12);
+            drawText(state.featureBenefit2, 450, 806, 28, '500', '#e0e7ff', 'left');
+
+            ctx.globalAlpha = 1;
+        }
+
+        function drawStatsTemplate(frame) {
+            drawGradientBg('#1a1f3a', '#0a0e27');
+
+            const durationFrames = state.duration * state.fps;
+            const exitOpacity = interpolate(frame, durationFrames - 30, durationFrames, 1, 0);
+
+            // Title
+            ctx.globalAlpha = interpolate(frame, 0, 30, 0, 1) * exitOpacity;
+            drawText('Our Impact', 960, 200, 80, 'bold', '#ffffff', 'center');
+
+            // Stat 1
+            const stat1Scale = interpolate(frame, 15, 45, 0.5, 1);
+            ctx.globalAlpha = stat1Scale * exitOpacity;
+            ctx.save();
+            ctx.translate(480, 600);
+            ctx.scale(stat1Scale, stat1Scale);
+            drawText(state.stat1Num, 0, -40, 90, 'bold', state.brandColor, 'center');
+            ctx.restore();
+            ctx.globalAlpha = interpolate(frame, 20, 50, 0, 1) * exitOpacity;
+            drawText(state.stat1Label, 480, 750, 32, '400', '#cbd5e1', 'center');
+
+            // Stat 2
+            const stat2Scale = interpolate(frame, 25, 55, 0.5, 1);
+            ctx.globalAlpha = stat2Scale * exitOpacity;
+            ctx.save();
+            ctx.translate(1440, 600);
+            ctx.scale(stat2Scale, stat2Scale);
+            drawText(state.stat2Num, 0, -40, 90, 'bold', state.brandColor, 'center');
+            ctx.restore();
+            ctx.globalAlpha = interpolate(frame, 30, 60, 0, 1) * exitOpacity;
+            drawText(state.stat2Label, 1440, 750, 32, '400', '#cbd5e1', 'center');
+
+            ctx.globalAlpha = 1;
+        }
+
+        function drawAnnouncementTemplate(frame) {
+            drawGradientBg('#0a0e27', '#1a1f3a');
+
+            const durationFrames = state.duration * state.fps;
+            const exitOpacity = interpolate(frame, durationFrames - 30, durationFrames, 1, 0);
+
+            // Tag badge
+            const tagRotation = interpolate(frame, 0, 40, -10, 0);
+            ctx.globalAlpha = interpolate(frame, 0, 25, 0, 1) * exitOpacity;
+            ctx.save();
+            ctx.translate(960, 250);
+            ctx.rotate(tagRotation * Math.PI / 180);
+            ctx.fillStyle = state.brandColor;
+            ctx.fillRect(-80, -30, 160, 60);
+            ctx.restore();
+            drawText(state.announcementTag, 960, 250, 32, 'bold', '#ffffff', 'center');
+
+            // Main title
+            ctx.globalAlpha = interpolate(frame, 10, 35, 0, 1) * exitOpacity;
+            drawText(state.announcementTitle, 960, 500, 120, 'bold', '#ffffff', 'center');
+
+            // Description
+            ctx.globalAlpha = interpolate(frame, 20, 45, 0, 0.8) * exitOpacity;
+            drawText(state.announcementDesc, 960, 800, 40, '400', '#cbd5e1', 'center');
+
+            ctx.globalAlpha = 1;
+        }
+
+        function draw(frame = state.currentFrame) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            switch (state.template) {
+                case 'hero':
+                    drawHeroTemplate(frame);
+                    break;
+                case 'feature':
+                    drawFeatureTemplate(frame);
+                    break;
+                case 'stats':
+                    drawStatsTemplate(frame);
+                    break;
+                case 'announcement':
+                    drawAnnouncementTemplate(frame);
+                    break;
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            const durationFrames = state.duration * state.fps;
+            draw(state.currentFrame);
+            state.currentFrame = (state.currentFrame + 1) % (durationFrames + 60);
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Export
+        const exportBtn = document.getElementById('exportBtn');
+        const statusEl = document.getElementById('status');
+
+        function showStatus(msg, type) {
+            statusEl.textContent = msg;
+            statusEl.className = `status show ${type}`;
+        }
+
+        exportBtn.addEventListener('click', async () => {
+            exportBtn.disabled = true;
+            showStatus('Rendering frames...', 'info');
+
+            try {
+                const durationFrames = state.duration * state.fps;
+                const frames = [];
+
+                for (let i = 0; i < durationFrames; i++) {
+                    draw(i);
+                    frames.push(canvas.toDataURL('image/png'));
+                    if (i % 30 === 0) {
+                        showStatus(`Rendering: ${Math.round(i / durationFrames * 100)}%`, 'info');
+                    }
+                }
+
+                showStatus('Encoding video...', 'info');
+
+                const gif = new GIF({
+                    workers: 2,
+                    quality: 10,
+                    width: 1920,
+                    height: 1080,
+                    workerScript: 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js'
+                });
+
+                frames.forEach(frame => {
+                    const img = new Image();
+                    img.src = frame;
+                    gif.addFrame(img, { delay: 1000 / state.fps });
+                });
+
+                gif.on('finished', (blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `perry_${Date.now()}.gif`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showStatus('✓ Video exported! Check Downloads', 'success');
+                    exportBtn.disabled = false;
+                });
+
+                gif.render();
+            } catch (e) {
+                showStatus(`Error: ${e.message}`, 'error');
+                exportBtn.disabled = false;
+            }
+        });
+
+        draw();
+    </script>
+</body>
+</html>
